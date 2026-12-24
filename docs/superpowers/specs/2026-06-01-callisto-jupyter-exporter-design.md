@@ -1,4 +1,4 @@
-# callisto-jupiter metrics exporter — design
+# callisto-jupyter metrics exporter — design
 
 **Date:** 2026-06-01
 **Scope:** A pip-installable Python daemon that collects CPU/RAM/DISK/GPU
@@ -6,7 +6,7 @@ utilization and pushes them to a Callisto server-monitoring ingest DSN.
 
 ## Goal
 
-callisto-jupiter is the agent that runs on a monitored server, collects resource
+callisto-jupyter is the agent that runs on a monitored server, collects resource
 utilization as percentages, and `POST`s them to the per-server ingest DSN minted
 by callisto-app. Those samples drive the client-defined alert rules
 (`CPU > 10%`, …) evaluated by callisto-scheduler.
@@ -22,20 +22,20 @@ by callisto-app. Those samples drive the client-defined alert rules
 
 - **Run model:** long-running daemon (collect → push → sleep), managed by systemd.
 - **GPU:** NVIDIA via `pynvml`; auto-skip the gpu sample if no GPU/driver.
-- **Config:** `/etc/callisto-jupiter/config.toml` with env overrides.
+- **Config:** `/etc/callisto-jupyter/config.toml` with env overrides.
 - **Deps:** `psutil`, `requests`; optional `pynvml` (GPU); `tomli` on Python <3.11.
 
 ## Layout
 
 ```
-callisto_jupiter/
+callisto_jupyter/
   config.py       # load config.toml + env overrides → Config
   collectors.py   # cpu/ram/disk (psutil), gpu (pynvml, optional)
   client.py       # parse DSN, POST {samples} with retry/backoff
   agent.py        # loop: collect → push → sleep; SIGTERM-clean
-  __main__.py     # CLI entry (`callisto-jupiter`)
+  __main__.py     # CLI entry (`callisto-jupyter`)
 pyproject.toml
-deploy/callisto-jupiter.service     # systemd unit
+deploy/callisto-jupyter.service     # systemd unit
 deploy/config.example.toml
 tests/
 README.md
@@ -47,7 +47,7 @@ README.md
   `disk_path` (`/`), `timeout_seconds` (10). Precedence: env > file > default.
   Env keys: `CALLISTO_DSN`, `CALLISTO_INTERVAL`, `CALLISTO_DISK_PATH`,
   `CALLISTO_TIMEOUT`. Config file path from `CALLISTO_CONFIG` (default
-  `/etc/callisto-jupiter/config.toml`). Missing DSN is fatal.
+  `/etc/callisto-jupyter/config.toml`). Missing DSN is fatal.
 - **collectors.py** — `prime_cpu()` (first `psutil.cpu_percent` is 0, so prime
   once at startup); `collect_samples(disk_path)` returns a list of
   `{metric_name, value, unit:"percent", collected_at}` (UTC ISO-8601 `Z`).
@@ -84,8 +84,8 @@ The agent core (psutil/requests) is already portable; the OS-specific pieces:
 - **Shutdown** — register `SIGINT` always; `SIGTERM`/`SIGBREAK` only when the
   platform defines them (guarded). The service manager terminates the process
   regardless; the interruptible sleep keeps stops responsive.
-- **Service units** — Linux `deploy/callisto-jupiter.service` (systemd), macOS
-  `deploy/com.callistosignal.jupiter.plist` (launchd), Windows
+- **Service units** — Linux `deploy/callisto-jupyter.service` (systemd), macOS
+  `deploy/com.callistosignal.jupyter.plist` (launchd), Windows
   `deploy/windows-nssm.md` (NSSM wrapper, no extra Python dep).
 - **GPU** — pynvml works on Linux/Windows NVIDIA hosts; macOS has no NVIDIA, so
   `gpu` auto-skips (existing behavior).
