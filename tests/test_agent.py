@@ -1,5 +1,5 @@
-from callisto_jupiter.agent import Agent
-from callisto_jupiter.config import Config
+from callisto_jupyter.agent import Agent
+from callisto_jupyter.config import Config
 
 
 def _agent():
@@ -20,7 +20,7 @@ def test_install_signal_handlers_does_not_raise():
 
 
 def test_run_once_uses_injected_client(monkeypatch):
-    import callisto_jupiter.agent as agent_mod
+    import callisto_jupyter.agent as agent_mod
 
     pushed = {}
 
@@ -37,7 +37,7 @@ def test_run_once_uses_injected_client(monkeypatch):
 
 
 def test_failed_push_keeps_samples_buffered(monkeypatch):
-    import callisto_jupiter.agent as agent_mod
+    import callisto_jupyter.agent as agent_mod
 
     class FailingClient:
         def push(self, samples):
@@ -52,7 +52,7 @@ def test_failed_push_keeps_samples_buffered(monkeypatch):
 
 
 def test_recovered_push_drains_backlog(monkeypatch):
-    import callisto_jupiter.agent as agent_mod
+    import callisto_jupyter.agent as agent_mod
 
     calls = {"n": 0}
 
@@ -72,7 +72,7 @@ def test_recovered_push_drains_backlog(monkeypatch):
 
 
 def test_backlog_flushes_in_chunks(monkeypatch):
-    import callisto_jupiter.agent as agent_mod
+    import callisto_jupyter.agent as agent_mod
 
     pushes = []
 
@@ -93,7 +93,7 @@ def test_backlog_flushes_in_chunks(monkeypatch):
 
 def test_run_once_persists_buffer_to_disk_on_failure(tmp_path, monkeypatch):
     import json
-    import callisto_jupiter.agent as agent_mod
+    import callisto_jupyter.agent as agent_mod
 
     buffer_file = tmp_path / "buffer.json"
 
@@ -120,7 +120,7 @@ def test_run_once_persists_buffer_to_disk_on_failure(tmp_path, monkeypatch):
 
 
 def test_agent_passes_its_container_state_to_every_cycle(monkeypatch):
-    import callisto_jupiter.agent as agent_mod
+    import callisto_jupyter.agent as agent_mod
 
     seen = []
     monkeypatch.setattr(agent_mod, "collect_samples",

@@ -1,4 +1,4 @@
-# Running callisto-jupiter as a Windows service (NSSM)
+# Running callisto-jupyter as a Windows service (NSSM)
 
 [NSSM](https://nssm.cc/) (the Non-Sucking Service Manager) runs any executable as
 a Windows service with automatic restart and start-on-boot — no extra Python
@@ -7,7 +7,7 @@ dependency in the agent.
 ## 1. Install the agent
 
 ```powershell
-py -m pip install "callisto-jupiter[gpu]"   # or without [gpu] on non-NVIDIA hosts
+py -m pip install "callisto-jupyter[gpu]"   # or without [gpu] on non-NVIDIA hosts
 ```
 
 Find the interpreter that has it installed (used below):
@@ -19,7 +19,7 @@ py -c "import sys; print(sys.executable)"
 
 ## 2. Configure
 
-Create `C:\ProgramData\callisto-jupiter\config.toml` (the Windows default path):
+Create `C:\ProgramData\callisto-jupyter\config.toml` (the Windows default path):
 
 ```toml
 dsn = "https://ingest.callistosignal.com/servers/REPLACE-ID"
@@ -34,25 +34,25 @@ disk_path = "C:\\"
 
 ```powershell
 # Download nssm.exe from https://nssm.cc/download and put it on PATH.
-nssm install callisto-jupiter "C:\path\to\python.exe" "-m" "callisto_jupiter"
-nssm set callisto-jupiter AppDirectory "C:\ProgramData\callisto-jupiter"
-nssm set callisto-jupiter Start SERVICE_AUTO_START
-nssm set callisto-jupiter AppStdout "C:\ProgramData\callisto-jupiter\agent.log"
-nssm set callisto-jupiter AppStderr "C:\ProgramData\callisto-jupiter\agent.err.log"
+nssm install callisto-jupyter "C:\path\to\python.exe" "-m" "callisto_jupyter"
+nssm set callisto-jupyter AppDirectory "C:\ProgramData\callisto-jupyter"
+nssm set callisto-jupyter Start SERVICE_AUTO_START
+nssm set callisto-jupyter AppStdout "C:\ProgramData\callisto-jupyter\agent.log"
+nssm set callisto-jupyter AppStderr "C:\ProgramData\callisto-jupyter\agent.err.log"
 
 # Optional: configure via env instead of config.toml (space-separated KEY=VALUE pairs)
-nssm set callisto-jupiter AppEnvironmentExtra CALLISTO_DSN=https://ingest.callistosignal.com/servers/REPLACE-ID CALLISTO_TOKEN=REPLACE-TOKEN
+nssm set callisto-jupyter AppEnvironmentExtra CALLISTO_DSN=https://ingest.callistosignal.com/servers/REPLACE-ID CALLISTO_TOKEN=REPLACE-TOKEN
 
-nssm start callisto-jupiter
+nssm start callisto-jupyter
 ```
 
 ## Manage
 
 ```powershell
-nssm status  callisto-jupiter
-nssm restart callisto-jupiter
-nssm stop    callisto-jupiter
-nssm remove  callisto-jupiter confirm
+nssm status  callisto-jupyter
+nssm restart callisto-jupyter
+nssm stop    callisto-jupyter
+nssm remove  callisto-jupyter confirm
 ```
 
 NSSM stops the service by terminating the process; the agent's interruptible

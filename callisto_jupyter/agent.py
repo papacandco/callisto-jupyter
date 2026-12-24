@@ -13,7 +13,7 @@ from .collectors import NetworkRateState, collect_samples, prime_cpu
 from .config import Config
 from .containers import ContainerState
 
-log = logging.getLogger("callisto_jupiter.agent")
+log = logging.getLogger("callisto_jupyter.agent")
 
 
 class Agent:
@@ -80,7 +80,7 @@ class Agent:
         self._net_state.prime()
         self._containers.prime(time.monotonic())
         log.info(
-            "callisto-jupiter started: interval=%ss disk_path=%s",
+            "callisto-jupyter started: interval=%ss disk_path=%s",
             self.config.interval_seconds,
             self.config.disk_path,
         )
@@ -91,7 +91,7 @@ class Agent:
                 log.exception("unexpected error during cycle: %s", exc)
             # Interruptible sleep: wakes immediately on stop.
             self._stop.wait(self.config.interval_seconds)
-        log.info("callisto-jupiter stopped")
+        log.info("callisto-jupyter stopped")
 
 
 def run(config: Config) -> None:

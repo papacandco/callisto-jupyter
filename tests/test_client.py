@@ -3,8 +3,8 @@ import types
 import pytest
 import requests
 
-import callisto_jupiter.client as client_mod
-from callisto_jupiter.client import IngestClient
+import callisto_jupyter.client as client_mod
+from callisto_jupyter.client import IngestClient
 
 
 @pytest.fixture(autouse=True)
@@ -45,11 +45,14 @@ def test_success_posts_to_dsn_with_samples_and_token_header(monkeypatch):
     assert captured["url"] == "https://ingest/srv-1"
     samples = [{"metric_name": "cpu", "value": 5}]
     assert captured["json"] == {"batch_id": client_mod.batch_id(samples), "samples": samples}
+    # The new header, plus the pre-rename one so an ingest that only knows the
+    # old name still accepts the push.
     assert captured["headers"] == {
+        "X-Callisto-Jupyter-Token": "abc",
         "X-Callisto-Jupiter-Token": "abc",
         "User-Agent": client_mod.USER_AGENT,
     }
-    assert client_mod.USER_AGENT.startswith("callisto-jupiter/")
+    assert client_mod.USER_AGENT.startswith("callisto-jupyter/")
     assert captured["timeout"] == 7
 
 
@@ -86,7 +89,7 @@ def test_a_hopeless_4xx_is_not_retried_and_says_who_refused(monkeypatch, caplog)
         return _resp(403, page, {"server": "cloudflare", "cf-ray": "8f1-JNB"})
 
     monkeypatch.setattr(client_mod.requests, "post", post)
-    with caplog.at_level("WARNING", logger="callisto_jupiter.client"):
+    with caplog.at_level("WARNING", logger="callisto_jupyter.client"):
         assert IngestClient("https://x/s", "t", max_attempts=3).push([{"a": 1}]) is False
 
     assert calls["n"] == 1, "a 403 cannot change on retry"

@@ -10,8 +10,8 @@ import threading
 
 import pytest
 
-import callisto_jupiter.containers as containers
-from callisto_jupiter.containers import (
+import callisto_jupyter.containers as containers
+from callisto_jupyter.containers import (
     ContainerState,
     DockerClient,
     collect_container_samples,

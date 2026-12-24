@@ -1,30 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  callisto-jupiter launchd LaunchDaemon (macOS).
+  callisto-jupyter launchd LaunchDaemon (macOS).
 
   Install (modern API; `launchctl load` is deprecated and errors):
-    sudo cp deploy/com.callistosignal.jupiter.plist /Library/LaunchDaemons/
-    sudo chown root:wheel /Library/LaunchDaemons/com.callistosignal.jupiter.plist
-    sudo launchctl bootout system/com.callistosignal.jupiter 2>/dev/null  # if already loaded (avoids "Bootstrap failed: 5")
-    sudo launchctl bootstrap system /Library/LaunchDaemons/com.callistosignal.jupiter.plist
-    sudo launchctl kickstart -k system/com.callistosignal.jupiter
+    sudo cp deploy/com.callistosignal.jupyter.plist /Library/LaunchDaemons/
+    sudo chown root:wheel /Library/LaunchDaemons/com.callistosignal.jupyter.plist
+    sudo launchctl bootout system/com.callistosignal.jupyter 2>/dev/null  # if already loaded (avoids "Bootstrap failed: 5")
+    sudo launchctl bootstrap system /Library/LaunchDaemons/com.callistosignal.jupyter.plist
+    sudo launchctl kickstart -k system/com.callistosignal.jupyter
   Stop/remove:
-    sudo launchctl bootout system/com.callistosignal.jupiter
+    sudo launchctl bootout system/com.callistosignal.jupyter
   Logs:
-    /var/log/callisto-jupiter.log  (and .err.log)
-  Config is read from /Library/Application Support/callisto-jupiter/config.toml
+    /var/log/callisto-jupyter.log  (and .err.log)
+  Config is read from /Library/Application Support/callisto-jupyter/config.toml
   (or set CALLISTO_DSN + CALLISTO_TOKEN below). Adjust the ProgramArguments path
   if the venv lives elsewhere.
 -->
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.callistosignal.jupiter</string>
+    <string>com.callistosignal.jupyter</string>
 
     <key>ProgramArguments</key>
     <array>
-        <string>/opt/callisto-jupiter/bin/callisto-jupiter</string>
+        <string>/opt/callisto-jupyter/bin/callisto-jupyter</string>
     </array>
 
     <!-- Uncomment to configure via env instead of the config file:
@@ -43,8 +43,8 @@
     <true/>
 
     <key>StandardOutPath</key>
-    <string>/var/log/callisto-jupiter.log</string>
+    <string>/var/log/callisto-jupyter.log</string>
     <key>StandardErrorPath</key>
-    <string>/var/log/callisto-jupiter.err.log</string>
+    <string>/var/log/callisto-jupyter.err.log</string>
 </dict>
 </plist>

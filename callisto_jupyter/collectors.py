@@ -21,7 +21,7 @@ import psutil
 if TYPE_CHECKING:
     from .containers import ContainerState
 
-log = logging.getLogger("callisto_jupiter.collectors")
+log = logging.getLogger("callisto_jupyter.collectors")
 
 UNIT_PERCENT = "percent"
 UNIT_BYTES_PER_SEC = "bytes_per_sec"

@@ -1,6 +1,6 @@
 import types
 
-import callisto_jupiter.collectors as collectors
+import callisto_jupyter.collectors as collectors
 
 
 def _patch_psutil(monkeypatch, cpu=(12.0,), ram=34.5, disk=67.8):
@@ -202,7 +202,7 @@ def test_process_status_counts_skips_vanished(monkeypatch):
 
 
 def test_collect_samples_includes_container_samples_on_the_same_timestamp(monkeypatch):
-    from callisto_jupiter.containers import ContainerState
+    from callisto_jupyter.containers import ContainerState
 
     _patch_psutil(monkeypatch)
     monkeypatch.setattr(collectors, "collect_gpu_percent", lambda: None)

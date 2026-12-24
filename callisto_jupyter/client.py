@@ -1,7 +1,7 @@
 """Ingest client: POST {samples} to the Callisto server-monitoring DSN.
 
 The DSN (https://ingest.callistosignal.com/servers/<id>) identifies the server; the push
-credential travels separately in the `X-Callisto-Jupiter-Token` header so the
+credential travels separately in the `X-Callisto-Jupyter-Token` header so the
 DSN can be logged without leaking it. Pushes never raise into the agent loop —
 failures are retried with backoff and then reported as a False return.
 """
@@ -16,16 +16,20 @@ import uuid
 
 import requests
 
-from callisto_jupiter import __version__
+from callisto_jupyter import __version__
 
-log = logging.getLogger("callisto_jupiter.client")
+log = logging.getLogger("callisto_jupyter.client")
 
-TOKEN_HEADER = "X-Callisto-Jupiter-Token"
+TOKEN_HEADER = "X-Callisto-Jupyter-Token"
+# The header's name before the agent was renamed. Sent too, with the same token,
+# so an ingest that only knows the old name still accepts the push; drop it once
+# every ingest reads TOKEN_HEADER.
+LEGACY_TOKEN_HEADER = "X-Callisto-Jupiter-Token"
 
 # An explicit agent name instead of requests' default "python-requests/x":
 # proxies in front of ingest (Cloudflare) treat generic library user agents as
 # bots, and the operator can allow this one by name.
-USER_AGENT = f"callisto-jupiter/{__version__}"
+USER_AGENT = f"callisto-jupyter/{__version__}"
 
 # 4xx answers a retry cannot change (bad token, unpaid, inactive, unknown
 # server, blocked by a proxy). 408 and 429 are worth another attempt.
@@ -79,7 +83,11 @@ class IngestClient:
             return True
 
         payload = {"batch_id": batch_id(samples), "samples": samples}
-        headers = {TOKEN_HEADER: self.token, "User-Agent": USER_AGENT}
+        headers = {
+            TOKEN_HEADER: self.token,
+            LEGACY_TOKEN_HEADER: self.token,
+            "User-Agent": USER_AGENT,
+        }
 
         for attempt in range(1, self.max_attempts + 1):
             try:

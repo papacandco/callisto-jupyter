@@ -1,9 +1,12 @@
-"""Configuration loading: /etc/callisto-jupiter/config.toml + env overrides.
+"""Configuration loading: /etc/callisto-jupyter/config.toml + env overrides.
 
 Precedence: environment variable > config file > built-in default. The DSN and
 token are both required; everything else has a sane default. The token is sent
-in the `X-Callisto-Jupiter-Token` header (see client.py), kept separate from the
+in the `X-Callisto-Jupyter-Token` header (see client.py), kept separate from the
 DSN so the DSN can be logged without leaking the credential.
+
+Installs made before the agent was renamed from callisto-jupiter keep their
+config under the old name; it is read when the new file does not exist.
 """
 
 from __future__ import annotations
@@ -24,31 +27,45 @@ DEFAULT_BUFFER_MAX_SAMPLES = 10000
 DEFAULT_FLUSH_BATCH = 500
 
 
-def default_config_path() -> str:
-    """OS-conventional config location. Overridable via CALLISTO_CONFIG."""
+AGENT_NAME = "callisto-jupyter"
+# The agent's name before the rename: where older installs keep their config.
+LEGACY_AGENT_NAME = "callisto-jupiter"
+
+
+def _config_path_for(name: str) -> str:
     if sys.platform == "win32":
         base = os.environ.get("PROGRAMDATA", r"C:\ProgramData")
-        return os.path.join(base, "callisto-jupiter", "config.toml")
+        return os.path.join(base, name, "config.toml")
     if sys.platform == "darwin":
-        return "/Library/Application Support/callisto-jupiter/config.toml"
-    return "/etc/callisto-jupiter/config.toml"
+        return f"/Library/Application Support/{name}/config.toml"
+    return f"/etc/{name}/config.toml"
+
+
+def default_config_path() -> str:
+    """OS-conventional config location. Overridable via CALLISTO_CONFIG."""
+    return _config_path_for(AGENT_NAME)
+
+
+def legacy_config_path() -> str:
+    """Where an install made before the rename keeps its config."""
+    return _config_path_for(LEGACY_AGENT_NAME)
 
 
 def default_buffer_path() -> str:
     """OS-conventional store-and-forward buffer location. Overridable via
     CALLISTO_BUFFER_PATH; an empty value disables disk persistence. Under
-    systemd, $STATE_DIRECTORY (set by StateDirectory=callisto-jupiter) is
+    systemd, $STATE_DIRECTORY (set by StateDirectory=callisto-jupyter) is
     honored so the path stays writable under ProtectSystem=strict."""
     if sys.platform == "win32":
         base = os.environ.get("PROGRAMDATA", r"C:\ProgramData")
-        return os.path.join(base, "callisto-jupiter", "buffer.json")
+        return os.path.join(base, AGENT_NAME, "buffer.json")
     if sys.platform == "darwin":
-        return "/Library/Application Support/callisto-jupiter/buffer.json"
+        return f"/Library/Application Support/{AGENT_NAME}/buffer.json"
     state_dir = os.environ.get("STATE_DIRECTORY")
     if state_dir:
         # systemd may pass a colon-separated list; the first entry is ours.
         return os.path.join(state_dir.split(":")[0], "buffer.json")
-    return "/var/lib/callisto-jupiter/buffer.json"
+    return f"/var/lib/{AGENT_NAME}/buffer.json"
 
 
 def default_docker_socket() -> str:
@@ -98,10 +115,20 @@ def _read_file(path: str) -> dict:
     except OSError as exc:
         raise ConfigError(
             f"cannot read config file {path}: {exc}. It must be readable by the "
-            "user the agent runs as (on Linux: root:callisto-jupiter, mode 640)."
+            "user the agent runs as (on Linux: root:callisto-jupyter, mode 640)."
         ) from exc
     except tomllib.TOMLDecodeError as exc:
         raise ConfigError(f"cannot parse config file {path}: {exc}") from exc
+
+
+def _installed_config_path() -> str:
+    """The new config file, or the pre-rename one when only that exists. When
+    neither exists the new path is returned, so errors name where to put it."""
+    path = default_config_path()
+    if os.path.isfile(path):
+        return path
+    legacy = legacy_config_path()
+    return legacy if os.path.isfile(legacy) else path
 
 
 def _as_int(value, field: str) -> int:
@@ -118,7 +145,7 @@ def load_config(env: dict | None = None) -> Config:
     """
     env = os.environ if env is None else env
 
-    path = env.get("CALLISTO_CONFIG") or default_config_path()
+    path = env.get("CALLISTO_CONFIG") or _installed_config_path()
     file_cfg = _read_file(path)
 
     dsn = env.get("CALLISTO_DSN") or file_cfg.get("dsn") or ""
@@ -132,7 +159,7 @@ def load_config(env: dict | None = None) -> Config:
     if not token:
         raise ConfigError(
             "No token configured. Set CALLISTO_TOKEN or `token` in "
-            f"{path}; it is sent in the X-Callisto-Jupiter-Token header."
+            f"{path}; it is sent in the X-Callisto-Jupyter-Token header."
         )
 
     interval = env.get("CALLISTO_INTERVAL", file_cfg.get("interval_seconds", DEFAULT_INTERVAL))

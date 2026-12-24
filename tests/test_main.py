@@ -1,8 +1,8 @@
 """CLI exit-code contract: a bad configuration must exit EX_CONFIG (78) so
 systemd's RestartPreventExitStatus=78 stops the unit instead of crashlooping."""
 
-import callisto_jupiter.__main__ as main_mod
-from callisto_jupiter.__main__ import EX_CONFIG, main
+import callisto_jupyter.__main__ as main_mod
+from callisto_jupyter.__main__ import EX_CONFIG, main
 
 
 def test_config_error_exits_ex_config(monkeypatch, capsys):
@@ -28,7 +28,7 @@ class _FakeAgent:
 
 
 def _once(monkeypatch, drained, flushed):
-    import callisto_jupiter.collectors as collectors
+    import callisto_jupyter.collectors as collectors
 
     monkeypatch.setattr(main_mod, "load_config", lambda: object())
     monkeypatch.setattr(collectors, "prime_cpu", lambda: None)

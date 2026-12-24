@@ -1,8 +1,8 @@
-# callisto-jupiter configuration — install to /etc/callisto-jupiter/config.toml
+# callisto-jupyter configuration — install to /etc/callisto-jupyter/config.toml
 #
 # The DSN and token are generated per-server by Callisto (server-monitoring →
 # show page) and shared with this agent. The token is the push credential, sent
-# in the X-Callisto-Jupiter-Token header; keep it secret.
+# in the X-Callisto-Jupyter-Token header; keep it secret.
 
 dsn = "https://ingest.callistosignal.com/servers/REPLACE-WITH-SERVER-ID"
 token = "REPLACE-WITH-TOKEN"
@@ -19,10 +19,10 @@ timeout_seconds = 10
 # Store-and-forward buffer: when a push fails, samples are retained here and
 # resent on later cycles (surviving restarts) so metrics aren't lost during a
 # transient outage. Set buffer_path = "" to disable disk persistence
-# (in-memory only). Default path: /var/lib/callisto-jupiter/buffer.json (Linux),
-# /Library/Application Support/callisto-jupiter/buffer.json (macOS),
-# %PROGRAMDATA%\callisto-jupiter\buffer.json (Windows).
-# buffer_path = "/var/lib/callisto-jupiter/buffer.json"
+# (in-memory only). Default path: /var/lib/callisto-jupyter/buffer.json (Linux),
+# /Library/Application Support/callisto-jupyter/buffer.json (macOS),
+# %PROGRAMDATA%\callisto-jupyter\buffer.json (Windows).
+# buffer_path = "/var/lib/callisto-jupyter/buffer.json"
 
 # Drop buffered samples older than this many seconds (avoids replaying stale data).
 buffer_max_age_seconds = 3600

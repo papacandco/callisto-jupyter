@@ -5,7 +5,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "callisto-jupiter"
+name = "callisto-jupyter"
 version = "0.1.0"
 description = "Callisto server-monitoring metrics exporter (CPU/RAM/DISK/GPU → ingest DSN)"
 readme = "README.md"
@@ -28,7 +28,7 @@ gpu = ["nvidia-ml-py>=12.535"]
 dev = ["pytest>=7"]
 
 [project.scripts]
-callisto-jupiter = "callisto_jupiter.__main__:main"
+callisto-jupyter = "callisto_jupyter.__main__:main"
 
 [tool.setuptools]
-packages = ["callisto_jupiter"]
+packages = ["callisto_jupyter"]

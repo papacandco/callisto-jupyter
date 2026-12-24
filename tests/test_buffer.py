@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, timedelta, timezone
 
-from callisto_jupiter.buffer import SampleBuffer
+from callisto_jupyter.buffer import SampleBuffer
 
 
 def _s(metric="cpu", value=1.0, collected_at=None):
@@ -128,7 +128,7 @@ def test_persist_logs_warning_once_per_failure_streak(tmp_path, caplog):
     blocker.write_text("x")
     buf = SampleBuffer(str(blocker / "buffer.json"), max_age_seconds=3600, max_samples=100)
     buf.add([_s(value=1)])
-    with caplog.at_level(logging.WARNING, logger="callisto_jupiter.buffer"):
+    with caplog.at_level(logging.WARNING, logger="callisto_jupyter.buffer"):
         buf.persist()
         buf.persist()
         buf.persist()

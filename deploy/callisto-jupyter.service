@@ -1,34 +1,34 @@
 [Unit]
-Description=Callisto Jupiter metrics exporter
+Description=Callisto Jupyter metrics exporter
 Documentation=https://callistosignal.com
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-# Requires the `callisto-jupiter` system user (setup.sh creates it).
-# Config is read from /etc/callisto-jupiter/config.toml (see config.example.toml).
+# Requires the `callisto-jupyter` system user (setup.sh creates it).
+# Config is read from /etc/callisto-jupyter/config.toml (see config.example.toml).
 # Optionally override via an environment file instead:
-#   EnvironmentFile=-/etc/callisto-jupiter/env
-ExecStart=/opt/callisto-jupiter/bin/callisto-jupiter
+#   EnvironmentFile=-/etc/callisto-jupyter/env
+ExecStart=/opt/callisto-jupyter/bin/callisto-jupyter
 Restart=always
 RestartSec=10
 # A broken/unreadable config exits 78 (EX_CONFIG). Restarting can't fix that, so
 # stop instead of crashlooping until someone reads the journal.
 RestartPreventExitStatus=78
 # Run unprivileged as a dedicated system account created by setup.sh. Both the
-# config (root:callisto-jupiter 0640) and disk_path must be readable by it.
+# config (root:callisto-jupyter 0640) and disk_path must be readable by it.
 # NOT DynamicUser=yes: its UID is transient, so the root-written 0640 config
 # could never be granted to it and the service crashlooped on PermissionError.
-User=callisto-jupiter
-Group=callisto-jupiter
+User=callisto-jupyter
+Group=callisto-jupyter
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
-# Persisted store-and-forward buffer lives in /var/lib/callisto-jupiter.
+# Persisted store-and-forward buffer lives in /var/lib/callisto-jupyter.
 # StateDirectory creates it owned by User= (writable under ProtectSystem=strict)
 # and exports $STATE_DIRECTORY, which the agent's default buffer path honors.
-StateDirectory=callisto-jupiter
+StateDirectory=callisto-jupyter
 StateDirectoryMode=0700
 
 [Install]

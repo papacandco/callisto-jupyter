@@ -17,7 +17,7 @@ import os
 import tempfile
 from datetime import datetime, timezone
 
-log = logging.getLogger("callisto_jupiter.buffer")
+log = logging.getLogger("callisto_jupyter.buffer")
 
 
 def _parse_iso(value) -> datetime | None:

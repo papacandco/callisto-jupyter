@@ -2,8 +2,8 @@ import os
 
 import pytest
 
-import callisto_jupiter.config as config_mod
-from callisto_jupiter.config import (
+import callisto_jupyter.config as config_mod
+from callisto_jupyter.config import (
     ConfigError,
     default_config_path,
     default_disk_path,
@@ -13,16 +13,62 @@ from callisto_jupiter.config import (
 
 def test_default_config_path_per_os(monkeypatch):
     monkeypatch.setattr(config_mod.sys, "platform", "linux")
-    assert default_config_path() == "/etc/callisto-jupiter/config.toml"
+    assert default_config_path() == "/etc/callisto-jupyter/config.toml"
 
     monkeypatch.setattr(config_mod.sys, "platform", "darwin")
-    assert default_config_path() == "/Library/Application Support/callisto-jupiter/config.toml"
+    assert default_config_path() == "/Library/Application Support/callisto-jupyter/config.toml"
 
     # os.path.join uses the host separator, so build the expectation the same
     # way (on real Windows this yields backslashes).
     monkeypatch.setattr(config_mod.sys, "platform", "win32")
     monkeypatch.setenv("PROGRAMDATA", r"C:\ProgramData")
-    assert default_config_path() == os.path.join(r"C:\ProgramData", "callisto-jupiter", "config.toml")
+    assert default_config_path() == os.path.join(r"C:\ProgramData", "callisto-jupyter", "config.toml")
+
+
+def test_legacy_config_path_per_os(monkeypatch):
+    # Where installs made before the jupiter -> jupyter rename keep their config.
+    monkeypatch.setattr(config_mod.sys, "platform", "linux")
+    assert config_mod.legacy_config_path() == "/etc/callisto-jupiter/config.toml"
+
+    monkeypatch.setattr(config_mod.sys, "platform", "darwin")
+    assert config_mod.legacy_config_path() == "/Library/Application Support/callisto-jupiter/config.toml"
+
+    monkeypatch.setattr(config_mod.sys, "platform", "win32")
+    monkeypatch.setenv("PROGRAMDATA", r"C:\ProgramData")
+    assert config_mod.legacy_config_path() == os.path.join(r"C:\ProgramData", "callisto-jupiter", "config.toml")
+
+
+def test_reads_the_legacy_config_when_the_new_one_is_missing(tmp_path, monkeypatch):
+    legacy = tmp_path / "callisto-jupiter.toml"
+    legacy.write_text('dsn = "https://ingest.example.com/servers/old"\ntoken = "old-token"\n')
+    monkeypatch.setattr(config_mod, "default_config_path", lambda: str(tmp_path / "missing.toml"))
+    monkeypatch.setattr(config_mod, "legacy_config_path", lambda: str(legacy))
+
+    cfg = load_config(env={})
+
+    assert cfg.dsn == "https://ingest.example.com/servers/old"
+    assert cfg.token == "old-token"
+
+
+def test_the_new_config_wins_over_the_legacy_one(tmp_path, monkeypatch):
+    new = tmp_path / "callisto-jupyter.toml"
+    new.write_text('dsn = "https://ingest.example.com/servers/new"\ntoken = "new-token"\n')
+    legacy = tmp_path / "callisto-jupiter.toml"
+    legacy.write_text('dsn = "https://ingest.example.com/servers/old"\ntoken = "old-token"\n')
+    monkeypatch.setattr(config_mod, "default_config_path", lambda: str(new))
+    monkeypatch.setattr(config_mod, "legacy_config_path", lambda: str(legacy))
+
+    cfg = load_config(env={})
+
+    assert cfg.dsn == "https://ingest.example.com/servers/new"
+
+
+def test_a_missing_config_names_the_new_path(tmp_path, monkeypatch):
+    monkeypatch.setattr(config_mod, "default_config_path", lambda: str(tmp_path / "callisto-jupyter.toml"))
+    monkeypatch.setattr(config_mod, "legacy_config_path", lambda: str(tmp_path / "callisto-jupiter.toml"))
+
+    with pytest.raises(ConfigError, match="callisto-jupyter.toml"):
+        load_config(env={})
 
 
 def test_default_disk_path_per_os(monkeypatch):
@@ -104,20 +150,20 @@ def test_zero_interval_raises(tmp_path):
         })
 
 
-from callisto_jupiter.config import default_buffer_path
+from callisto_jupyter.config import default_buffer_path
 
 
 def test_default_buffer_path_per_os(monkeypatch):
     monkeypatch.delenv("STATE_DIRECTORY", raising=False)
     monkeypatch.setattr(config_mod.sys, "platform", "linux")
-    assert default_buffer_path() == "/var/lib/callisto-jupiter/buffer.json"
+    assert default_buffer_path() == "/var/lib/callisto-jupyter/buffer.json"
 
     monkeypatch.setattr(config_mod.sys, "platform", "darwin")
-    assert default_buffer_path() == "/Library/Application Support/callisto-jupiter/buffer.json"
+    assert default_buffer_path() == "/Library/Application Support/callisto-jupyter/buffer.json"
 
     monkeypatch.setattr(config_mod.sys, "platform", "win32")
     monkeypatch.setenv("PROGRAMDATA", r"C:\ProgramData")
-    assert default_buffer_path() == os.path.join(r"C:\ProgramData", "callisto-jupiter", "buffer.json")
+    assert default_buffer_path() == os.path.join(r"C:\ProgramData", "callisto-jupyter", "buffer.json")
 
 
 def test_default_buffer_path_honors_state_directory(monkeypatch):
@@ -139,7 +185,7 @@ def test_buffer_defaults(tmp_path, monkeypatch):
         "CALLISTO_DSN": "https://x/s",
         "CALLISTO_TOKEN": "t",
     })
-    assert cfg.buffer_path == "/var/lib/callisto-jupiter/buffer.json"
+    assert cfg.buffer_path == "/var/lib/callisto-jupyter/buffer.json"
     assert cfg.buffer_max_age_seconds == 3600
     assert cfg.buffer_max_samples == 10000
     assert cfg.flush_batch_size == 500

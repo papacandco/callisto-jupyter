@@ -1,19 +1,23 @@
 <#
 .SYNOPSIS
-    callisto-jupiter one-command installer (Windows).
+    callisto-jupyter one-command installer (Windows).
 
 .DESCRIPTION
-    Creates a dedicated venv under %ProgramData%\callisto-jupiter\venv, writes the
+    Creates a dedicated venv under %ProgramData%\callisto-jupyter\venv, writes the
     config, and installs + starts the service via NSSM when nssm is on PATH. If
     nssm is missing, performs the install + config and prints the remaining steps.
     Re-running is safe (existing config is backed up).
+
+    The agent used to be called callisto-jupiter. An install made under that name
+    is stopped and removed (service, venv, config), and its unsent metric buffer
+    is kept, so the two never run side by side.
 
 .EXAMPLE
     # Run from an elevated PowerShell, in the repo root:
     .\setup.ps1 "https://ingest.callistosignal.com/servers/<id>" "<token>"
 
     The DSN and token may also come from $env:CALLISTO_DSN / $env:CALLISTO_TOKEN,
-    or you'll be prompted. The token is sent in the X-Callisto-Jupiter-Token
+    or you'll be prompted. The token is sent in the X-Callisto-Jupyter-Token
     header, kept separate from the DSN.
 
 .EXAMPLE
@@ -32,14 +36,50 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$DataDir   = Join-Path $env:ProgramData 'callisto-jupiter'
+$DataDir   = Join-Path $env:ProgramData 'callisto-jupyter'
 $Venv      = Join-Path $DataDir 'venv'
-$Bin       = Join-Path $Venv 'Scripts\callisto-jupiter.exe'
+$Bin       = Join-Path $Venv 'Scripts\callisto-jupyter.exe'
 $Config    = Join-Path $DataDir 'config.toml'
+# Where an install made before the rename lives.
+$LegacyName    = 'callisto-jupiter'
+$LegacyDataDir = Join-Path $env:ProgramData $LegacyName
 
 function Say  ($m) { Write-Host "==> $m" -ForegroundColor Cyan }
 function Ok   ($m) { Write-Host "OK  $m" -ForegroundColor Green }
 function Die  ($m) { Write-Host "ERR $m" -ForegroundColor Red; exit 1 }
+
+# Stop and remove a pre-rename install. Its unsent metric buffer moves into
+# $KeepBufferIn when given and no buffer is there yet; on uninstall it is dropped.
+function Remove-LegacyInstall ([string]$KeepBufferIn) {
+    if (Get-Service -Name $LegacyName -ErrorAction SilentlyContinue) {
+        Say "Removing the previous agent ($LegacyName)..."
+        if (Get-Command nssm -ErrorAction SilentlyContinue) {
+            & nssm stop $LegacyName 2>$null
+            & nssm remove $LegacyName confirm 2>$null
+        } else {
+            Stop-Service -Name $LegacyName -Force -ErrorAction SilentlyContinue
+            & sc.exe delete $LegacyName | Out-Null
+        }
+    }
+    if (-not (Test-Path $LegacyDataDir)) { return }
+    $oldBuffer = Join-Path $LegacyDataDir 'buffer.json'
+    if ($KeepBufferIn -and (Test-Path $oldBuffer) -and -not (Test-Path (Join-Path $KeepBufferIn 'buffer.json'))) {
+        New-Item -ItemType Directory -Force -Path $KeepBufferIn | Out-Null
+        Move-Item $oldBuffer (Join-Path $KeepBufferIn 'buffer.json')
+        Ok "Unsent metrics of the previous agent kept."
+    }
+    Remove-Item -Recurse -Force (Join-Path $LegacyDataDir 'venv') -ErrorAction SilentlyContinue
+    foreach ($f in 'buffer.json', 'agent.log', 'agent.err.log') {
+        Remove-Item -Force (Join-Path $LegacyDataDir $f) -ErrorAction SilentlyContinue
+    }
+    # The old config holds the old push token. -KeepConfig keeps it.
+    if (-not $KeepConfig) {
+        Remove-Item -Force (Join-Path $LegacyDataDir 'config.toml'), (Join-Path $LegacyDataDir 'config.toml.bak') -ErrorAction SilentlyContinue
+        if (-not (Get-ChildItem -Force $LegacyDataDir -ErrorAction SilentlyContinue)) {
+            Remove-Item -Force $LegacyDataDir -ErrorAction SilentlyContinue
+        }
+    }
+}
 
 # --- admin check -----------------------------------------------------------------
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -49,10 +89,11 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 
 # --- uninstall: tear down what this script created, then exit ---------------------
 if ($Uninstall) {
-    Say "Uninstalling callisto-jupiter..."
+    Say "Uninstalling callisto-jupyter..."
+    Remove-LegacyInstall
     if (Get-Command nssm -ErrorAction SilentlyContinue) {
-        & nssm stop callisto-jupiter 2>$null
-        & nssm remove callisto-jupiter confirm 2>$null
+        & nssm stop callisto-jupyter 2>$null
+        & nssm remove callisto-jupyter confirm 2>$null
     } else {
         Write-Host "    nssm not on PATH — remove the service by hand if it exists." -ForegroundColor Yellow
     }
@@ -71,7 +112,7 @@ if ($Uninstall) {
             Remove-Item -Force $DataDir -ErrorAction SilentlyContinue
         }
     }
-    Ok "callisto-jupiter removed."
+    Ok "callisto-jupyter removed."
     exit 0
 }
 
@@ -85,7 +126,7 @@ if ($Dsn -notmatch '^https://') {
 if (-not $Token) { $Token = $env:CALLISTO_TOKEN }
 if (-not $Token) { $Token = Read-Host "Paste the server token (from the server page in Callisto)" }
 if (-not $Token) {
-    Die "Token is required (sent in the X-Callisto-Jupiter-Token header)."
+    Die "Token is required (sent in the X-Callisto-Jupyter-Token header)."
 }
 
 # --- require python 3.9+ ---------------------------------------------------------
@@ -94,6 +135,11 @@ if (-not $py) { $py = Get-Command python -ErrorAction SilentlyContinue }
 if (-not $py) { Die "Python not found. Install Python 3.9+ first." }
 & $py.Source -c "import sys; sys.exit(0 if sys.version_info >= (3,9) else 1)"
 if ($LASTEXITCODE -ne 0) { Die "Python 3.9+ required." }
+
+# --- previous agent: stop it, keep its unsent buffer ------------------------------
+# Only now, once the DSN, token and Python are known good, so a run that stops
+# early never leaves the server with no agent at all.
+Remove-LegacyInstall $DataDir
 
 # --- venv + install (GPU autodetect) ---------------------------------------------
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
@@ -119,8 +165,8 @@ if (Test-Path $Config) {
     Copy-Item $Config "$Config.bak" -Force
 }
 @"
-# callisto-jupiter configuration — generated by setup.ps1
-# The token is the secret push credential (sent in the X-Callisto-Jupiter-Token
+# callisto-jupyter configuration — generated by setup.ps1
+# The token is the secret push credential (sent in the X-Callisto-Jupyter-Token
 # header); keep this file private.
 dsn = "$Dsn"
 token = "$Token"
@@ -134,21 +180,21 @@ Ok "Config written to $Config"
 $nssm = Get-Command nssm -ErrorAction SilentlyContinue
 if ($nssm) {
     Say "Installing service via NSSM..."
-    & nssm install callisto-jupiter $Bin
-    & nssm set callisto-jupiter AppDirectory $DataDir
-    & nssm set callisto-jupiter Start SERVICE_AUTO_START
-    & nssm set callisto-jupiter AppStdout (Join-Path $DataDir 'agent.log')
-    & nssm set callisto-jupiter AppStderr (Join-Path $DataDir 'agent.err.log')
-    & nssm start callisto-jupiter
-    Ok "Service 'callisto-jupiter' installed and started."
-    Write-Host "    Status: nssm status callisto-jupiter"
+    & nssm install callisto-jupyter $Bin
+    & nssm set callisto-jupyter AppDirectory $DataDir
+    & nssm set callisto-jupyter Start SERVICE_AUTO_START
+    & nssm set callisto-jupyter AppStdout (Join-Path $DataDir 'agent.log')
+    & nssm set callisto-jupyter AppStderr (Join-Path $DataDir 'agent.err.log')
+    & nssm start callisto-jupyter
+    Ok "Service 'callisto-jupyter' installed and started."
+    Write-Host "    Status: nssm status callisto-jupyter"
 } else {
     Say "nssm not found on PATH — install + config done; finish the service step manually:"
     Write-Host "    Download nssm.exe from https://nssm.cc/download, put it on PATH, then:" -ForegroundColor Yellow
-    Write-Host "    nssm install callisto-jupiter `"$Bin`""
-    Write-Host "    nssm set callisto-jupiter AppDirectory `"$DataDir`""
-    Write-Host "    nssm set callisto-jupiter Start SERVICE_AUTO_START"
-    Write-Host "    nssm start callisto-jupiter"
+    Write-Host "    nssm install callisto-jupyter `"$Bin`""
+    Write-Host "    nssm set callisto-jupyter AppDirectory `"$DataDir`""
+    Write-Host "    nssm set callisto-jupyter Start SERVICE_AUTO_START"
+    Write-Host "    nssm start callisto-jupyter"
     Write-Host "    (see deploy\windows-nssm.md for details)"
 }
 
@@ -156,7 +202,7 @@ if ($nssm) {
 Say "Verifying with one collect + push cycle..."
 & $Bin --once
 if ($LASTEXITCODE -eq 0) {
-    Ok "callisto-jupiter verified."
+    Ok "callisto-jupyter verified."
 } else {
     Die "Test cycle failed — check the DSN and network."
 }

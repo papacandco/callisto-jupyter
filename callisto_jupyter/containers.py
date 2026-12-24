@@ -30,7 +30,7 @@ import socket
 
 from .collectors import UNIT_BYTES_PER_SEC, UNIT_COUNT, UNIT_PERCENT, _sample
 
-log = logging.getLogger("callisto_jupiter.containers")
+log = logging.getLogger("callisto_jupyter.containers")
 
 CONTAINER_CPU = "container_cpu"
 CONTAINER_RAM = "container_ram"

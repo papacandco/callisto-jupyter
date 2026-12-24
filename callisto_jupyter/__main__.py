@@ -1,8 +1,8 @@
-"""CLI entry point for the callisto-jupiter exporter.
+"""CLI entry point for the callisto-jupyter exporter.
 
 Usage:
-    callisto-jupiter            # run the daemon loop
-    callisto-jupiter --once     # collect + push a single cycle, then exit
+    callisto-jupyter            # run the daemon loop
+    callisto-jupyter --once     # collect + push a single cycle, then exit
 """
 
 from __future__ import annotations
@@ -29,9 +29,9 @@ def _setup_logging() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="callisto-jupiter", description=__doc__)
+    parser = argparse.ArgumentParser(prog="callisto-jupyter", description=__doc__)
     parser.add_argument("--once", action="store_true", help="run a single collect+push cycle and exit")
-    parser.add_argument("--version", action="version", version=f"callisto-jupiter {__version__}")
+    parser.add_argument("--version", action="version", version=f"callisto-jupyter {__version__}")
     args = parser.parse_args(argv)
 
     _setup_logging()
