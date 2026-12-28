@@ -2,7 +2,8 @@
 
 Server-monitoring metrics exporter for the Callisto platform. A small Python
 daemon that collects **CPU / RAM / DISK / GPU** utilization (as percentages) and
-pushes them to a per-server **ingest DSN** minted by callisto-app. Those samples
+pushes them to a per-server **ingest DSN** minted by callisto-app and served by
+callisto-ingest. Those samples
 feed the client-defined alert rules (`CPU > 10%`, …) evaluated by
 callisto-scheduler.
 
@@ -17,7 +18,7 @@ is read when the new one does not exist.
 ## How it fits together
 
 ```
-callisto-jupyter (this agent)  ──POST samples──▶  callisto-app ingest endpoint
+callisto-jupyter (this agent)  ──POST samples──▶  callisto-ingest
         on each monitored host                    https://ingest.callistosignal.com/servers/<id>
         (token in X-Callisto-Jupyter-Token)               │ stores server_monitoring_data
                                                           ▼
@@ -25,7 +26,9 @@ callisto-jupyter (this agent)  ──POST samples──▶  callisto-app ingest 
                                                    evaluates alert rules → notify
 ```
 
-Each push is `POST {"samples": [{"metric_name": "cpu", "value": 23.4, "unit": "percent", "labels": {"cpu": "0"}, "collected_at": "..."}, ...]}`.
+Each push is `POST {"batch_id": "<uuid>", "samples": [{"metric_name": "cpu", "value": 23.4, "unit": "percent", "labels": {"cpu": "0"}, "collected_at": "..."}, ...]}`.
+`batch_id` is derived from the samples themselves, so a batch sent again (a slow
+answer, a retry from the buffer) carries the same id and ingest stores it once.
 Resource names are `cpu`, `ram`, `disk`, `gpu`. CPU is reported **per logical
 core** — one `cpu` sample per core, tagged `labels: {"cpu": "<index>"}`, all
 sharing one `collected_at`; consumers average across cores for the overall

@@ -51,8 +51,8 @@ callisto-jupyter --once              # one collect + push cycle (needs a real ds
 - **Both headers:** the agent sends `X-Callisto-Jupyter-Token` and the old
   `X-Callisto-Jupiter-Token`; ingest accepts both for agents installed before the rename. Do not
   drop the old one while such agents may exist.
-- The DSN (`https://ingest.callistosignal.com/servers/<id>`) and the token are minted per server
-  by callisto-app; the README's "callisto-app ingest endpoint" means callisto-ingest.
+- The DSN (`https://ingest.callistosignal.com/servers/<id>`, served by callisto-ingest) and the
+  token are minted per server by callisto-app.
 
 ## Rules that are easy to break
 
